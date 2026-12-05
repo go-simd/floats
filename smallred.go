@@ -3,7 +3,8 @@
 package floats
 
 // Short float64 reductions for the arches whose vector kernels start at a
-// threshold (vsxMin64, vxMin64). Four independent accumulators shorten the
+// threshold (vsxMin64, vxMin64) and, on loong64, for the whole float64 range
+// (no vector kernel there; unmeasured on hardware). Four independent accumulators shorten the
 // FMA/add dependency chain below the plain loop's, so the span just under the
 // kernel threshold is no slower than the kernel's setup would make it.
 

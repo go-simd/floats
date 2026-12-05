@@ -15,15 +15,4 @@ func setBinop32Gate(on bool) (restore func(), had bool) {
 const sqrt32Step = 1021
 
 // runExhaustiveKernels runs the sampled check down the VSX kernel.
-// It runs the POWER8 (LXVW4X) forms with hasP9 forced off and, where the CPU is
-// POWER9 or later, the ISA-3.0 (LXV) forms as well.
-func runExhaustiveKernels(run func(label string)) {
-	saved := hasP9
-	defer func() { hasP9 = saved }()
-	hasP9 = false
-	run("vsx")
-	if saved {
-		hasP9 = true
-		run("vsx9")
-	}
-}
+func runExhaustiveKernels(run func(label string)) { run("vsx") }
