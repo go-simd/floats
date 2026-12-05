@@ -1,4 +1,4 @@
-//go:build ppc64le || s390x
+//go:build ppc64le || s390x || loong64
 
 package floats
 
