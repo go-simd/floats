@@ -4,29 +4,22 @@ package floats
 
 import "golang.org/x/sys/cpu"
 
-// The RVV 1.0 kernels below (dotRVV, sumRVV, sumSqDiffRVV, and the float32
-// siblings) are compiled from kernels_riscv64.s. They're used when the CPU
-// actually advertises the V extension AND when they beat the compiler's
-// autovectorised reference — that second condition is where riscv64 currently
-// SIGNALS TROUBLE for float64:
+// Only the float32 reductions have RVV 1.0 kernels (kernels_riscv64.s, generated
+// by go-asmgen); they run when the CPU advertises the V extension. float64 has
+// no RVV kernel: dot, sum and sumSqDiff below are plain scalar loops.
 //
-// On the SpacemiT X60 (RVV 1.0, in-order core; the only widely-shipped RVV
-// silicon as of 2026-07) the naive scalar `s += a[i] * b[i]` loop measured
-// 2166 – 2500 MB/s across Dot/8 → Dot/4096; the hand-asm RVV kernel measured
-// 1209 – 2264 MB/s across the same range — a 0.56–0.91× LOSS at every size,
-// same shape of gap the s390x and loong64 kernels showed (single accumulator
-// + serial VFREDOSUMVS dep chain).
+// Why float64 has no kernel: on the SpacemiT X60 (RVV 1.0, in-order core; the
+// only widely-shipped RVV silicon as of 2026-07) the scalar `s += a[i] * b[i]`
+// loop measured 2166 – 2500 MB/s across Dot/8 → Dot/4096, and the former
+// hand-written RVV float64 kernel 1209 – 2264 MB/s over the same range — a
+// 0.56–0.91× LOSS at every size. That kernel had a single accumulator and one
+// ordered VFREDOSUMVS per strip, a serial dependency chain; the s390x and
+// loong64 kernels lost the same way ([go-simd/floats#3], [go-simd/floats#7]),
+// so it was removed.
 //
-// Route float64 through inline naive-shape loops for now: same fix pattern
-// as [go-simd/floats#3] (s390x) and [go-simd/floats#7] (loong64). float32
-// stays on the hand-asm path — the RVV kernel groups 8 float32 lanes into a
-// v-reg group with independent partial sums, which the compiler's autovector
-// cannot yet match on riscv64.
-//
-// The float32 kernels were later rewritten with four independent vector
-// accumulators and one unordered lane reduction at the end (the earlier form
-// carried one ordered reduction per strip, the serial chain described above).
-// The float64 kernels remain naive loops.
+// The float32 kernels avoid that chain: four independent vector accumulators
+// and one unordered lane reduction (VFREDUSUMVS) at the end. A float64 kernel
+// built the same way has not been measured on RVV hardware yet.
 
 // dot32RVV / sum32RVV / sumSqDiff32RVV are the float32 RVV kernels: four
 // vector accumulators, tail-undisturbed tail, one VFREDUSUMVS at the end.
