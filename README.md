@@ -825,7 +825,7 @@ scalar tail.
 | riscv64 | RVV | `VFMUL`+`VFREDOSUMVS` | length-agnostic `VSETVLI` stripmining; gated on `cpu.RISCV64.HasV` |
 | s390x   | vector facility (**big-endian**) | `VFMADB`, `VFMASB` | all six reductions (float64 and float32 `Dot`, `Sum`, `SumSqDiff`) run **eight independent accumulators**; the float64 kernels are the z13 baseline, the float32 ones need the vector-enhancements facility 1 (z14, gated on `hasVXE`, else the lane-blocked scalar reference) and their `.SB` ops (`VFASB`, `VFSSB`, `VFMASB`) are `WORD`-encoded because the released assembler has none; float64 below 16 elements uses a four-accumulator Go loop (n=8 `Dot` 7.5 to 6.2 ns, n=12 11.8 to 7.4 ns). Measured on z17, old/new: `Dot` n=1000 2.0x, `Sum` 5.9x, `Distance` 3.2x, `Float32Dot` 27x, `Float32Sum` 47x (see below) |
 | ppc64le | VSX | `XVMADDASP`, `XVMADDADP` | all six reductions run **eight independent accumulators**; the XV* ops are `WORD`-encoded (not in the released assembler) and use only ISA-2.06/2.07 VSX, gated on `cpu.PPC64.IsPOWER8`; float64 below 16 elements uses a four-accumulator Go loop (n=8 `Sum` 13.8 to 11.9 ns, n=12 21.5 to 13.4 ns). Measured on POWER9, old/new: `Dot` n=1000 2.2x, `Sum` 2.8x, `Float32Dot` 2.1x, `Float32Sum` 2.4x (see below) |
-| loong64 | LSX (**float32 only**) | `vfmadd.s` | `vfmadd.s` is `WORD`-encoded (no Go mnemonic yet); add/sub/xor use `VADDF`/`VSUBF`/`VXORV`. float64 routes to the gc-autovectorized loop. LA464 baseline, no gate |
+| loong64 | LSX (**float32 only**) | `vfmadd.s` | `vfmadd.s` is `WORD`-encoded (no Go mnemonic yet); add/sub/xor use `VADDF`/`VSUBF`/`VXORV`. float64 routes to a scalar Go loop (gc does not autovectorize: `go build -gcflags=-S`, go1.27.4, emits no vector arithmetic on ppc64le, loong64 or s390x). LA464 baseline, no gate |
 
 The `.s` files are committed; regenerate with `go run *_gen.go` (the generators
 are build-tagged `//go:build ignore`). All six are validated in CI — amd64/arm64
@@ -943,7 +943,7 @@ pending access to that hardware. s390x is now measured on real z15 (below).
 **ppc64le — measured on real POWER9** (GCC Compile Farm cfarm433, go1.26.4,
 2026-06-27, `Dot` throughput MB/s, higher is better):
 
-| n | float64 (autovectorized) | float64 if it used VSX | float32 VSX | float32 naive |
+| n | float64 Go loop (scalar) | float64 if it used VSX | float32 VSX | float32 naive |
 |---|---|---|---|---|
 | 8    | 5700 | 2520 | 1755 | 2100 |
 | 512  | 8700 | 6200 | 6340 | 4100 |
@@ -951,7 +951,7 @@ pending access to that hardware. s390x is now measured on real z15 (below).
 
 That table is the single-accumulator generation: one `xvmaddasp`/`xvmaddadp`
 chain has a latency of 6-7 cycles and the float64 VSX kernel lost to the
-autovectorized loop (0.82×). Every kernel now keeps **eight** accumulators, and
+scalar Go loop (0.82×). Every kernel now keeps **eight** accumulators, and
 float64 has VSX kernels again, used from 16 elements up. Measured on cfarm433
 (POWER9, one core, go1.26.4, 2026-11-22, ns/op, old → new, `BenchmarkReduce`):
 
@@ -969,7 +969,7 @@ ppc64le is validated under QEMU *and* on real POWER9 silicon.
 
 **s390x (IBM z15, VXE2, measured 2026-07-03)** — linux1, go1.26.4, `-count=6`,
 `Dot` throughput GB/s, higher is better. At that time the single-accumulator
-`VFMADB` float64 `Dot` kernel lost to the autovectorized loop (VX **11.6 GB/s**
+`VFMADB` float64 `Dot` kernel lost to the scalar Go loop (VX **11.6 GB/s**
 vs **20.6 GB/s** = **0.56×**), so `Dot` was routed to the loop, and float32 used
 the lane-blocked scalar reference.
 

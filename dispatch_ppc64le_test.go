@@ -9,12 +9,11 @@ import (
 
 // TestDispatchPPC64LE drives both ppc64le dispatch paths to 100% coverage.
 //
-// The float64 reductions have no VSX kernel on ppc64le — on real POWER9 the
-// gc-autovectorized naive loop is faster (see kernels_ppc64le.go) — so they run
-// unconditionally and are covered by the package's normal differential tests;
-// they are exercised here too for completeness against the lane-blocked oracle.
+// The float64 reductions use the VSX kernels from vsxMin64 elements up and
+// scalar Go loops below (see kernels_ppc64le.go); they are exercised here
+// against the lane-blocked oracle.
 //
-// The float32 reductions keep the VSX kernel behind hasVSX. This test toggles
+// The float32 reductions use the VSX kernel behind hasVSX. This test toggles
 // hasVSX (restoring it with defer) to cover BOTH the VSX branch and the naive
 // f32 fallback. The kernel emits only ISA-2.06 VSX ops (the ppc64le/POWER8
 // baseline), so it does not SIGILL on POWER8 and both branches are forced
