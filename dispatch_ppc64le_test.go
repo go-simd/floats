@@ -26,7 +26,8 @@ func TestDispatchPPC64LE(t *testing.T) {
 	rng := rand.New(rand.NewSource(99))
 	szs := []int{0, 1, 2, 3, 4, 7, 8, 9, 16, 33, 100, 257, 1024}
 
-	// float64: single unconditional path, checked against the lane-blocked oracle.
+	// float64: sizes on both sides of vsxMin64 reach the scalar loops and the VSX
+	// kernels, checked against the lane-blocked oracle.
 	for _, n := range szs {
 		a, b := randF64(n, rng), randF64(n, rng)
 		if got, want := dot(a, b), dotLanes(a, b); !closeDot(got, want, absSumProd64(a, b), relTol64) {

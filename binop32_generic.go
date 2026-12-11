@@ -2,8 +2,8 @@
 
 package floats
 
-// No float32 kernel on this architecture: the portable loops, which the compiler
-// already vectorises where it can.
+// No float32 kernel on this architecture: the portable loops, which gc compiles
+// to scalar code (it does not autovectorize).
 
 func add32(dst, a, b []float32) { add32Ref(dst, a, b) }
 func sub32(dst, a, b []float32) { sub32Ref(dst, a, b) }

@@ -156,7 +156,7 @@ returns `math.NaN()` if any element is NaN (either sign, quiet or signaling) and
 The inner loop of the synthesis of every MDCT codec (AAC, Vorbis, Opus CELT, AC-3,
 MP3): the second half of the previous block and the first half of this one are
 combined under a window, so that the time-domain aliasing cancels. `b`, `win` and
-`dst` are read and written from both ends, which the auto-vectoriser cannot do; the
+`dst` are read and written from both ends, which an autovectorizer cannot do (and gc has none); the
 kernels reverse a register instead. The contract is a bound, not bit identity: each
 output is within 2 units of the last place of its two products' magnitudes of the
 exact value (`TestOverlapWindowBound` against a 200-bit computation, float32 and
@@ -183,8 +183,8 @@ samples from the end, multiplied by a table; the FFT's output is multiplied by a
 table and written back, real parts to the even positions and negated imaginary
 parts to the odd ones from the end. Those passes are more than half of a small
 DCT-IV or MDCT (go-fft/fft#132: 45 of 103 ns at 64 points, 750 of 1,300 ns at
-1,024) and a stride-2 deinterleave plus a lane reversal is what the
-auto-vectoriser does not do. The float32 forms keep the data float32 and the
+1,024) and a stride-2 deinterleave plus a lane reversal is what an
+autovectorizer does not do (and gc has none). The float32 forms keep the data float32 and the
 arithmetic float64 (go-fft's `DCTMixed`/`MDCTMixed`) with the conversion fused in.
 The contract is a bound, not bit identity (`TestCMulGatherBound`,
 `TestCMulScatterBound` against a 200-bit computation, every even size from 2 to
