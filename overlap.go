@@ -12,8 +12,8 @@ package floats
 //
 // (the time-domain aliasing of the two blocks cancels when w satisfies the
 // Princen-Bradley condition w[i]^2 + w[i+n]^2 = 1). Reading b and w from both ends
-// and writing dst from both ends is what the auto-vectoriser cannot do and a
-// SIMD kernel does with a lane reversal.
+// and writing dst from both ends is what an autovectorizer cannot do (and gc has
+// none) and a SIMD kernel does with a lane reversal.
 //
 // Contract (go-fft#121, the fleet rule: a stated bound, not bit identity): every
 // output is the exact value of its formula on the inputs, rounded with an error of

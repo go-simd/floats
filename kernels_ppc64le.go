@@ -18,8 +18,8 @@ import "golang.org/x/sys/cpu"
 //     kernel WINS ~1.55–1.61× over the naive loop for n>=64. The kernel emits only
 //     ISA-2.06 VSX ops (LXVW4X + xvmaddasp/xvaddsp/xvsubsp via WORD), all valid on
 //     POWER8 — it was previously POWER9-gated out of caution, but it runs cleanly
-//     on POWER8E (cfarm112) and there it WINS even bigger (the gc autovectorizer
-//     is weaker on the POWER8 target, so the naive f32 loop is slow): measured
+//     on POWER8E (cfarm112) and there it WINS even bigger (gc does not
+//     autovectorize: the naive f32 loop is one scalar FMADDS per element): measured
 //     ~3.0× Dot at n=64, ~3.97× Dot / ~4.4× SumSqDiff / ~2.0× Sum at n=1024. So it
 //     is gated behind hasVSX = POWER8+; pre-POWER8 (no AltiVec) falls back to the
 //     naive f32 loop.
@@ -62,7 +62,7 @@ const vsxMin64 = 16
 // test can drive the fallback.
 var hasVSX = cpu.PPC64.IsPOWER8
 
-// ---- float64: naive autovectorizable loops (faster than VSX on POWER9) ----
+// ---- float64: VSX from vsxMin64 elements up, scalar Go loops below ----
 
 func dot(a, b []float64) float64 {
 	if len(a) >= vsxMin64 && hasVSX {
@@ -111,7 +111,7 @@ func sumSqDiff(a, b []float64) float64 {
 	return s
 }
 
-// ---- float32: VSX kernel on POWER9, naive autovectorizable fallback ----
+// ---- float32: VSX kernel on POWER8+, scalar naive fallback ----
 
 func dot32(a, b []float32) float32 {
 	if hasVSX {

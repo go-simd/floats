@@ -172,8 +172,8 @@ jobs:
   # xvmaddasp/xvaddsp/xvsubsp), all valid on POWER8, so they run natively there —
   # and the dispatch test forces the kernel on, so this lane actually EXERCISES the
   # POWER8 VSX kernel (not just the naive fallback) and proves it does not SIGILL.
-  # The f32 kernel is gated on POWER8+ (the gc autovectorizer is weak there, so the
-  # kernel wins big). The 100% coverage gate is enforced by the POWER9 `emulated`
+  # The f32 kernel is gated on POWER8+ (gc does not autovectorize, so the scalar
+  # fallback loses big). The 100% coverage gate is enforced by the POWER9 `emulated`
   # lane. The contract here is "must not SIGILL on POWER8".
   emulated-ppc64le-power8:
     runs-on: ubuntu-latest
